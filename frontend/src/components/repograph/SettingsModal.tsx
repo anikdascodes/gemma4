@@ -5,6 +5,7 @@ export interface AppSettings {
   provider: "default" | "cerebras" | "openrouter";
   apiKey: string;
   modelId: string;
+  backendUrl: string;
 }
 
 export function SettingsModal({
@@ -19,11 +20,17 @@ export function SettingsModal({
   const [provider, setProvider] = useState<AppSettings["provider"]>(settings.provider);
   const [apiKey, setApiKey] = useState(settings.apiKey);
   const [modelId, setModelId] = useState(settings.modelId);
+  const [backendUrl, setBackendUrl] = useState(settings.backendUrl || "http://localhost:8000");
   const [showKey, setShowKey] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({ provider, apiKey: apiKey.trim(), modelId: modelId.trim() });
+    onSave({
+      provider,
+      apiKey: apiKey.trim(),
+      modelId: modelId.trim(),
+      backendUrl: backendUrl.trim(),
+    });
     onClose();
   };
 
@@ -158,6 +165,25 @@ export function SettingsModal({
               </div>
             </>
           )}
+
+          {/* Backend API URL */}
+          <div className="space-y-1.5 pt-2 border-t border-hairline/60">
+            <label className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+              <Settings2 size={12} className="text-emerald-400" />
+              Backend API Server URL
+            </label>
+            <input
+              type="text"
+              value={backendUrl}
+              onChange={(e) => setBackendUrl(e.target.value)}
+              required
+              placeholder="http://localhost:8000"
+              className="w-full h-9 rounded-lg bg-surface-2 border border-hairline px-3 text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition"
+            />
+            <p className="text-[10px] text-muted-foreground">
+              Endpoint URL (defaults to localhost:8000). Use local loopback or a custom cloud server.
+            </p>
+          </div>
 
           {/* Footer Buttons */}
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-hairline">

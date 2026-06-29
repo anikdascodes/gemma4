@@ -3,7 +3,13 @@
  * Handles all communication with the FastAPI backend at localhost:8000.
  */
 
-const BASE_URL = "http://localhost:8000";
+export function getBackendUrl(): string {
+  try {
+    const saved = localStorage.getItem("repograph_backend_url");
+    if (saved) return saved.trim().replace(/\/$/, "");
+  } catch { /* ignore */ }
+  return "http://localhost:8000";
+}
 
 // ─────────────────────────────────────────────────
 // Types
@@ -49,7 +55,7 @@ export interface StreamCallbacks {
 
 /** POST /analyze — clone repo, get file tree + session */
 export async function analyzeRepo(githubUrl: string, sessionId?: string): Promise<AnalyzeResult> {
-  const res = await fetch(`${BASE_URL}/analyze`, {
+  const res = await fetch(`${getBackendUrl()}/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ github_url: githubUrl, session_id: sessionId }),
@@ -64,7 +70,7 @@ export async function analyzeRepo(githubUrl: string, sessionId?: string): Promis
 /** GET /health — returns true if backend is reachable and key is set */
 export async function checkHealth(): Promise<{ online: boolean; keySet: boolean }> {
   try {
-    const res = await fetch(`${BASE_URL}/health`, { signal: AbortSignal.timeout(3000) });
+    const res = await fetch(`${getBackendUrl()}/health`, { signal: AbortSignal.timeout(3000) });
     if (!res.ok) return { online: false, keySet: false };
     const data = await res.json();
     return { online: true, keySet: Boolean(data.api_key_set) };
@@ -146,7 +152,7 @@ export function openStream(
     ...(modelId ? { model_id: modelId } : {}),
   });
 
-  const evtSource = new EventSource(`${BASE_URL}/stream?${params}`);
+  const evtSource = new EventSource(`${getBackendUrl()}/stream?${params}`);
   let hadError = false; // track if we already handled an error event
 
   evtSource.addEventListener("token", (e: MessageEvent) => {

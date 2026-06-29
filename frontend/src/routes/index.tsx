@@ -85,7 +85,7 @@ function RepoGraphApp() {
       const saved = localStorage.getItem("repograph_settings");
       if (saved) return JSON.parse(saved);
     } catch { /* ignore */ }
-    return { provider: "default", apiKey: "", modelId: "" };
+    return { provider: "default", apiKey: "", modelId: "", backendUrl: "http://localhost:8000" };
   });
   const [showSettings, setShowSettings] = useState(false);
 
@@ -278,6 +278,7 @@ function RepoGraphApp() {
             onSave={(s) => {
               setSettings(s);
               localStorage.setItem("repograph_settings", JSON.stringify(s));
+              localStorage.setItem("repograph_backend_url", s.backendUrl);
               toast.success("API configuration updated!");
             }}
             onClose={() => setShowSettings(false)}
@@ -332,17 +333,17 @@ function RepoGraphApp() {
           onSave={(s) => {
             setSettings(s);
             localStorage.setItem("repograph_settings", JSON.stringify(s));
+            localStorage.setItem("repograph_backend_url", s.backendUrl);
             toast.success("API configuration updated!");
           }}
           onClose={() => setShowSettings(false)}
         />
       )}
 
-      {/* ── Status badges ── */}
       {backendStatus?.online === false && (
         <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-md bg-red-900/80 border border-red-500/50 text-red-200 text-xs font-mono backdrop-blur">
           <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
-          backend offline · localhost:8000
+          backend offline · {settings.backendUrl.replace(/^https?:\/\//, "") || "localhost:8000"}
         </div>
       )}
       {backendStatus?.online && !backendStatus.keySet && settings.provider === "default" && (
