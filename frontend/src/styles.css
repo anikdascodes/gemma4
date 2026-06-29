@@ -1,0 +1,320 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-emerald-neon: var(--emerald-neon);
+  --color-blue-electric: var(--blue-electric);
+  --color-amber-accent: var(--amber-accent);
+  --color-fuchsia-glow: var(--fuchsia-glow);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-hairline: var(--hairline);
+}
+
+:root {
+  --radius: 0.5rem;
+
+  /* ── Base palette ─────────────────── */
+  --background: oklch(0.13 0.018 260);
+  --foreground: oklch(0.95 0.01 250);
+  --surface-1: oklch(0.18 0.018 260);
+  --surface-2: oklch(0.22 0.018 260);
+  --surface-3: oklch(0.26 0.018 260);
+  --hairline:  oklch(0.28 0.018 260);
+
+  --card: var(--surface-1);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-2);
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.78 0.20 155);
+  --primary-foreground: oklch(0.13 0.018 260);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-2);
+  --muted-foreground: oklch(0.60 0.02 260);
+  --accent: var(--surface-3);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.65 0.22 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: var(--hairline);
+  --input: var(--surface-2);
+  --ring: oklch(0.78 0.20 155);
+
+  /* ── Agent colors ─────────────────── */
+  --emerald-neon:  oklch(0.82 0.22 155);   /* Lead */
+  --blue-electric: oklch(0.72 0.20 235);   /* Explorer */
+  --amber-accent:  oklch(0.82 0.17 75);    /* Refactor */
+  --fuchsia-glow:  oklch(0.78 0.22 320);   /* Visualize */
+
+  /* ── Agent RGB for box-shadow tricks ─ */
+  --rgb-emerald: 52 211 153;
+  --rgb-blue:    99 179 237;
+  --rgb-amber:   251 191 36;
+  --rgb-fuchsia: 217 70 239;
+}
+
+/* ══════════════════════════════════════
+   BASE
+══════════════════════════════════════ */
+@layer base {
+  * { border-color: var(--color-border); }
+
+  html, body, #root { height: 100%; }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Thin custom scrollbar ── */
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--hairline) 90%, transparent);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--emerald-neon) 50%, var(--hairline));
+  }
+}
+
+/* ══════════════════════════════════════
+   UTILITY CLASSES
+══════════════════════════════════════ */
+
+/* Glow helpers */
+@utility glow-emerald {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--emerald-neon) 40%, transparent),
+    0 8px 32px -6px color-mix(in oklab, var(--emerald-neon) 35%, transparent);
+}
+@utility glow-blue {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--blue-electric) 40%, transparent),
+    0 8px 32px -6px color-mix(in oklab, var(--blue-electric) 35%, transparent);
+}
+@utility glow-amber {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--amber-accent) 40%, transparent),
+    0 8px 32px -6px color-mix(in oklab, var(--amber-accent) 35%, transparent);
+}
+@utility glow-fuchsia {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--fuchsia-glow) 40%, transparent),
+    0 8px 32px -6px color-mix(in oklab, var(--fuchsia-glow) 35%, transparent);
+}
+
+/* Text glows */
+@utility text-glow-emerald {
+  text-shadow: 0 0 14px color-mix(in oklab, var(--emerald-neon) 60%, transparent);
+}
+@utility text-glow-blue {
+  text-shadow: 0 0 14px color-mix(in oklab, var(--blue-electric) 60%, transparent);
+}
+
+/* Blinking cursor for streaming */
+@utility blink-caret {
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  vertical-align: -2px;
+  background: var(--emerald-neon);
+  margin-left: 2px;
+  border-radius: 1px;
+  animation: caret-blink 1s steps(2, start) infinite;
+}
+
+/* Glass card */
+@utility glass-card {
+  background: color-mix(in oklab, var(--surface-1) 80%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in oklab, white 6%, transparent);
+}
+
+/* ══════════════════════════════════════
+   KEYFRAMES
+══════════════════════════════════════ */
+
+@keyframes caret-blink {
+  to { visibility: hidden; }
+}
+
+@keyframes bar-grow {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+
+@keyframes bar-grow-small {
+  from { width: 0%; }
+  to   { width: 4.3%; }
+}
+
+@keyframes float-up {
+  from { transform: translateY(6px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(24px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--emerald-neon) 50%, transparent); }
+  70%  { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to   { background-position:  400px 0; }
+}
+
+@keyframes dot-grid-move {
+  0%   { background-position: 0 0; }
+  100% { background-position: 32px 32px; }
+}
+
+@keyframes progress-ring {
+  from { stroke-dashoffset: 200; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes agent-appear {
+  from { transform: scale(0.5) translateY(10px); opacity: 0; }
+  to   { transform: scale(1)   translateY(0);    opacity: 1; }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes typewriter {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+/* ══════════════════════════════════════
+   COMPONENT ANIMATIONS (applied via class)
+══════════════════════════════════════ */
+
+.animate-bar-grow {
+  animation: bar-grow 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+.animate-bar-grow-small {
+  animation: bar-grow-small 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+}
+.animate-float-up {
+  animation: float-up 0.5s ease both;
+}
+.animate-pulse-ring {
+  animation: pulse-ring 2s ease-out infinite;
+}
+.animate-spin-slow {
+  animation: spin-slow 8s linear infinite;
+}
+.animate-agent-appear {
+  animation: agent-appear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Shimmer skeleton */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    oklch(0.30 0.02 260) 0%,
+    oklch(0.38 0.03 155) 50%,
+    oklch(0.30 0.02 260) 100%
+  );
+  background-size: 400px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Animated dot grid background */
+.dot-grid-bg {
+  background-image: radial-gradient(circle, oklch(0.35 0.02 260) 1px, transparent 1px);
+  background-size: 32px 32px;
+  animation: dot-grid-move 12s linear infinite;
+}
+
+/* Per-agent bubble border colors */
+.agent-border-lead     { border-left: 2px solid var(--emerald-neon); }
+.agent-border-explorer { border-left: 2px solid var(--blue-electric); }
+.agent-border-refactor { border-left: 2px solid var(--amber-accent); }
+.agent-border-visualize{ border-left: 2px solid var(--fuchsia-glow); }
+
+/* Code block copy button */
+.code-copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  border-radius: 4px;
+  background: oklch(0.28 0.02 260);
+  color: oklch(0.70 0.02 260);
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+.code-block-wrapper:hover .code-copy-btn {
+  opacity: 1;
+}
+.code-copy-btn:hover {
+  color: var(--emerald-neon);
+  border-color: color-mix(in oklab, var(--emerald-neon) 40%, transparent);
+}
+
+/* Prose chat layout */
+.prose-chat {
+  line-height: 1.65;
+}
+.prose-chat p { margin: 6px 0; }
+.prose-chat ul { margin: 6px 0 6px 16px; list-style: disc; }
+.prose-chat ol { margin: 6px 0 6px 16px; list-style: decimal; }
+.prose-chat li { margin: 2px 0; }
+.prose-chat h2 { color: var(--emerald-neon); font-weight: 600; font-size: 13px; margin: 12px 0 4px; }
+.prose-chat h3 { color: color-mix(in oklab, var(--emerald-neon) 75%, white); font-weight: 600; font-size: 12px; margin: 10px 0 3px; }
+.prose-chat strong { color: oklch(0.92 0.02 260); font-weight: 600; }
+.prose-chat a { color: var(--blue-electric); text-decoration: underline; }
+.prose-chat blockquote { border-left: 2px solid color-mix(in oklab, var(--emerald-neon) 40%, transparent); padding-left: 12px; color: oklch(0.72 0.02 260); font-style: italic; }
