@@ -131,6 +131,9 @@ export function openStream(
   callbacks: StreamCallbacks,
   activeFile?: string | null,
   imageB64?: string | null,
+  apiProvider?: string | null,
+  apiKey?: string | null,
+  modelId?: string | null,
 ): () => void {
   const params = new URLSearchParams({
     session_id: sessionId,
@@ -138,6 +141,9 @@ export function openStream(
     agent,
     ...(activeFile ? { active_file: activeFile } : {}),
     ...(imageB64 ? { image_b64: imageB64 } : {}),
+    ...(apiProvider && apiProvider !== "default" ? { api_provider: apiProvider } : {}),
+    ...(apiKey ? { api_key: apiKey } : {}),
+    ...(modelId ? { model_id: modelId } : {}),
   });
 
   const evtSource = new EventSource(`${BASE_URL}/stream?${params}`);

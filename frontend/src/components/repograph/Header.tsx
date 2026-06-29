@@ -1,4 +1,4 @@
-import { Github, Sparkles, Network, RotateCcw } from "lucide-react";
+import { Github, Sparkles, Network, RotateCcw, Settings } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 export function Header({
@@ -6,11 +6,13 @@ export function Header({
   analyzing,
   repoName,
   onNewAnalysis,
+  onOpenSettings,
 }: {
   onAnalyze: (url: string) => void;
   analyzing: boolean;
   repoName?: string | null;
   onNewAnalysis?: () => void;
+  onOpenSettings?: () => void;
 }) {
   const [url, setUrl] = useState("");
 
@@ -95,8 +97,23 @@ export function Header({
       </form>
 
       {/* ── Right: Agents online ── */}
-      <div className="flex items-center justify-end gap-2">
-        <div className="flex items-center gap-2 text-[10px] font-mono px-2.5 py-1 rounded-full"
+      <div className="flex items-center justify-end gap-2.5">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          title="Configure API Credentials"
+          className="w-8 h-8 grid place-items-center rounded-lg text-muted-foreground hover:text-emerald-300 transition-all"
+          style={{
+            background: "color-mix(in oklab, white 2%, transparent)",
+            border: "1px solid var(--hairline)"
+          }}
+          onMouseOver={(e) => { (e.currentTarget as HTMLElement).style.background = "color-mix(in oklab, var(--emerald-neon) 8%, transparent)"; (e.currentTarget as HTMLElement).style.borderColor = "color-mix(in oklab, var(--emerald-neon) 20%, transparent)"; }}
+          onMouseOut={(e) => { (e.currentTarget as HTMLElement).style.background = "color-mix(in oklab, white 2%, transparent)"; (e.currentTarget as HTMLElement).style.borderColor = "var(--hairline)"; }}
+        >
+          <Settings size={14} />
+        </button>
+
+        <div className="flex items-center gap-2 text-[10px] font-mono px-2.5 py-1.5 rounded-lg"
           style={{
             background: "color-mix(in oklab, var(--emerald-neon) 5%, transparent)",
             border: "1px solid color-mix(in oklab, var(--emerald-neon) 15%, transparent)",

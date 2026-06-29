@@ -9,6 +9,7 @@ import { AnalyzeLoading } from "@/components/repograph/AnalyzeLoading";
 import { LandingPage } from "@/components/repograph/LandingPage";
 import { type AgentId } from "@/components/repograph/AgentAvatar";
 import type { TreeNode } from "@/lib/repograph/mockTree";
+import { SettingsModal, type AppSettings } from "@/components/repograph/SettingsModal";
 import {
   analyzeRepo,
   openStream,
@@ -78,6 +79,15 @@ function RepoGraphApp() {
   const [backendStatus, setBackendStatus] = useState<{ online: boolean; keySet: boolean } | null>(null);
   const [aiDiagram, setAiDiagram] = useState<string | null>(null);
   const [repoName, setRepoName] = useState<string | null>(null);
+
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    try {
+      const saved = localStorage.getItem("repograph_settings");
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    return { provider: "default", apiKey: "", modelId: "" };
+  });
+  const [showSettings, setShowSettings] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streamingAgent, setStreamingAgent] = useState<AgentId | null>(null);
@@ -165,11 +175,14 @@ function RepoGraphApp() {
         },
         file,
         imageB64,
+        settings.provider,
+        settings.apiKey,
+        settings.modelId,
       );
 
       cancelStreamRef.current = cancel;
     },
-    [],
+    [settings],
   );
 
   // ── Analyze repo ───────────────────────────
@@ -250,13 +263,27 @@ function RepoGraphApp() {
   // ── Render ────────────────────────────────
   if (!showApp) {
     return (
-      <LandingPage
-        onAnalyze={handleAnalyze}
-        analyzing={analyzing}
-        onLaunchConsole={() => setShowApp(true)}
-        backendOnline={backendStatus?.online ?? null}
-        keySet={backendStatus?.keySet ?? null}
-      />
+      <>
+        <LandingPage
+          onAnalyze={handleAnalyze}
+          analyzing={analyzing}
+          onLaunchConsole={() => setShowApp(true)}
+          backendOnline={backendStatus?.online ?? null}
+          keySet={backendStatus?.keySet ?? null}
+          onOpenSettings={() => setShowSettings(true)}
+        />
+        {showSettings && (
+          <SettingsModal
+            settings={settings}
+            onSave={(s) => {
+              setSettings(s);
+              localStorage.setItem("repograph_settings", JSON.stringify(s));
+              toast.success("API configuration updated!");
+            }}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
+      </>
     );
   }
 
@@ -267,6 +294,7 @@ function RepoGraphApp() {
         analyzing={analyzing}
         repoName={repoName}
         onNewAnalysis={handleLogoClick}
+        onOpenSettings={() => setShowSettings(true)}
       />
 
       <div className="grid grid-cols-[280px_1fr_minmax(360px,460px)] overflow-hidden relative">
@@ -298,6 +326,18 @@ function RepoGraphApp() {
         {analyzing && <AnalyzeLoading />}
       </div>
 
+      {showSettings && (
+        <SettingsModal
+          settings={settings}
+          onSave={(s) => {
+            setSettings(s);
+            localStorage.setItem("repograph_settings", JSON.stringify(s));
+            toast.success("API configuration updated!");
+          }}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+
       {/* ── Status badges ── */}
       {backendStatus?.online === false && (
         <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-md bg-red-900/80 border border-red-500/50 text-red-200 text-xs font-mono backdrop-blur">
@@ -305,7 +345,7 @@ function RepoGraphApp() {
           backend offline · localhost:8000
         </div>
       )}
-      {backendStatus?.online && !backendStatus.keySet && (
+      {backendStatus?.online && !backendStatus.keySet && settings.provider === "default" && (
         <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-md bg-amber-900/80 border border-amber-500/50 text-amber-200 text-xs font-mono backdrop-blur">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
           CEREBRAS_API_KEY not set · add to backend/.env

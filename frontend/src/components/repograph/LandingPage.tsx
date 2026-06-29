@@ -138,12 +138,14 @@ export function LandingPage({
   onLaunchConsole,
   backendOnline,
   keySet,
+  onOpenSettings,
 }: {
   onAnalyze: (url: string) => void;
   analyzing: boolean;
   onLaunchConsole: () => void;
   backendOnline: boolean | null;
   keySet: boolean | null;
+  onOpenSettings?: () => void;
 }) {
   const [repoUrl, setRepoUrl] = useState("");
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
@@ -207,6 +209,22 @@ export function LandingPage({
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
             Hackathon Live
           </div>
+
+          <button
+            onClick={onOpenSettings}
+            title="Configure Credentials"
+            className="w-9 h-9 grid place-items-center rounded-lg transition-all duration-200 cursor-pointer"
+            style={{
+              background: "color-mix(in oklab, white 6%, transparent)",
+              border: "1px solid color-mix(in oklab, white 12%, transparent)",
+              color: "var(--muted-foreground)"
+            }}
+            onMouseOver={e => { (e.currentTarget as HTMLElement).style.background = "color-mix(in oklab, var(--emerald-neon) 8%, transparent)"; (e.currentTarget as HTMLElement).style.borderColor = "color-mix(in oklab, var(--emerald-neon) 20%, transparent)"; (e.currentTarget as HTMLElement).style.color = "var(--emerald-neon)"; }}
+            onMouseOut={e => { (e.currentTarget as HTMLElement).style.background = "color-mix(in oklab, white 6%, transparent)"; (e.currentTarget as HTMLElement).style.borderColor = "color-mix(in oklab, white 12%, transparent)"; (e.currentTarget as HTMLElement).style.color = "var(--muted-foreground)"; }}
+          >
+            <Settings2 size={15} />
+          </button>
+
           <button
             onClick={onLaunchConsole}
             className="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200"

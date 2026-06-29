@@ -465,28 +465,32 @@ async def analyze_repo(request: AnalyzeRequest):
 async def stream_openrouter_generator(
     messages: list[dict],
     agent: str,
+    custom_key: Optional[str] = None,
+    custom_model: Optional[str] = None,
+    show_fallback_notice: bool = True,
 ) -> AsyncGenerator[dict, None]:
     """Stream completions from OpenRouter using Gemma 4 model."""
     load_dotenv(override=True)
-    openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    openrouter_key = (custom_key or os.environ.get("OPENROUTER_API_KEY", "")).strip()
     if not openrouter_key:
         yield {
             "event": "error",
             "data": json.dumps({
-                "error": "Cerebras gemma-4-31b is not accessible, and no OPENROUTER_API_KEY is configured in backend/.env.",
+                "error": "OpenRouter API Key is not set.",
                 "agent": agent
             })
         }
         return
 
-    # Notify the user that we are falling back to OpenRouter
-    yield {
-        "event": "token",
-        "data": json.dumps({
-            "token": "\n> ⚡ **Cerebras gemma-4-31b is currently not accessible. Falling back to OpenRouter (using `google/gemma-4-31b-it:free` / `google/gemma-4-31b-it` daily free limit)...**\n\n",
-            "agent": agent,
-        }),
-    }
+    # Notify the user that we are using OpenRouter
+    if show_fallback_notice:
+        yield {
+            "event": "token",
+            "data": json.dumps({
+                "token": f"\n> ⚡ **Using OpenRouter (model: `{custom_model or 'google/gemma-4-31b-it:free'}`)...**\n\n",
+                "agent": agent,
+            }),
+        }
 
     url = "https://openrouter.ai/api/v1/chat/completions"
     headers = {
@@ -497,8 +501,7 @@ async def stream_openrouter_generator(
     }
 
     # OpenRouter messages format matches standard OpenAI messages.
-    # Try free model first, fallback to paid if needed.
-    model_id = "google/gemma-4-31b-it:free"
+    model_id = custom_model or "google/gemma-4-31b-it:free"
     payload = {
         "model": model_id,
         "messages": messages,
@@ -517,8 +520,8 @@ async def stream_openrouter_generator(
             async with http_client.stream("POST", url, headers=headers, json=payload) as response:
                 if response.status_code != 200:
                     error_text = await response.aread()
-                    # Try paid model as fallback if free model is rate-limited, not found, or fails
-                    if response.status_code != 200:
+                    # Try paid model as fallback if free model is rate-limited, not found, or fails and we didn't force model
+                    if not custom_model and response.status_code != 200:
                         payload["model"] = "google/gemma-4-31b-it"
                         async with http_client.stream("POST", url, headers=headers, json=payload) as paid_response:
                             if paid_response.status_code != 200:
@@ -612,21 +615,23 @@ async def stream_response(
     user_message: str = Query(...),
     agent: str = Query(default="lead"),
     active_file: Optional[str] = Query(default=None),
-    image_b64: Optional[str] = Query(default=None),   # NEW: base64 image from frontend
+    image_b64: Optional[str] = Query(default=None),
+    api_key: Optional[str] = Query(default=None),
+    api_provider: Optional[str] = Query(default=None),
+    model_id: Optional[str] = Query(default=None),
 ):
     """
     SSE endpoint streaming Gemma 4 tokens.
-
-    Special user_message values:
-      "__welcome__" → initial repo greeting from Lead Agent
-
-    Emits events:
-      token  { token: str, agent: str }
-      stats  { tokens: int, elapsed_ms: int, tps: float, ttft_ms: int, agent: str }
-      done   { agent: str, total_tokens: int, tps: float }
-      error  { error: str, agent: str }
     """
-    client = get_cerebras()
+    # ── Establish Cerebras Client ──
+    client = None
+    if api_provider == "cerebras" or (not api_provider and api_key):
+        key = api_key or os.environ.get("CEREBRAS_API_KEY", "").strip()
+        if key:
+            client = AsyncCerebras(api_key=key)
+    else:
+        client = get_cerebras()
+
     repo_context = sessions.get(session_id, {})
     tmpdir = repo_context.get("tmpdir")
 
@@ -650,26 +655,38 @@ async def stream_response(
         start_time = time.monotonic()
         ttft_ms: Optional[int] = None
 
-        # Check if we should directly use OpenRouter because Cerebras API key is missing
-        openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        # Check if user explicitly wants OpenRouter
+        if api_provider == "openrouter":
+            async for evt in stream_openrouter_generator(
+                messages, agent, custom_key=api_key, custom_model=model_id, show_fallback_notice=True
+            ):
+                yield evt
+            return
+
+        # Check if we should fallback to OpenRouter because Cerebras is missing
+        openrouter_key = (api_key if api_provider == "openrouter" else None) or os.environ.get("OPENROUTER_API_KEY", "").strip()
         if client is None:
             if openrouter_key:
-                async for evt in stream_openrouter_generator(messages, agent):
+                async for evt in stream_openrouter_generator(
+                    messages, agent, custom_key=openrouter_key, custom_model=model_id, show_fallback_notice=True
+                ):
                     yield evt
                 return
             else:
                 yield {
                     "event": "error",
                     "data": json.dumps({
-                        "error": "CEREBRAS_API_KEY is not set. Please add it (or OPENROUTER_API_KEY) in backend/.env.",
+                        "error": "API Key is not configured. Go to settings and add your Cerebras or OpenRouter Key.",
                         "agent": agent
                     })
                 }
                 return
 
+        # ── Call Cerebras API ──
         try:
+            model_to_use = model_id or GEMMA_MODEL
             stream = await client.chat.completions.create(
-                model=GEMMA_MODEL,
+                model=model_to_use,
                 messages=messages,
                 stream=True,
                 max_tokens=GEMMA_MAX_TOKENS,
@@ -700,7 +717,7 @@ async def stream_response(
                     "elapsed_ms": int(elapsed * 1000),
                     "tps": tps,
                     "ttft_ms": ttft_ms or 0,
-                    "model_used": GEMMA_MODEL,
+                    "model_used": model_to_use,
                 }),
             }
 
@@ -711,26 +728,30 @@ async def stream_response(
                 or ("model" in error_msg.lower() and "not found" in error_msg.lower())
                 or "not_found_error" in error_msg
             )
-            # If model is 404 or auth fails, and we have OpenRouter key, fallback!
-            if (is_model_404 or "401" in error_msg or "authentication" in error_msg.lower()) and openrouter_key:
-                async for evt in stream_openrouter_generator(messages, agent):
+            # If model is 404 or auth fails, and we didn't force a specific provider, auto-fallback to OpenRouter
+            if (is_model_404 or "401" in error_msg or "authentication" in error_msg.lower()) and not api_provider and openrouter_key:
+                async for evt in stream_openrouter_generator(
+                    messages, agent, custom_key=openrouter_key, custom_model=model_id, show_fallback_notice=True
+                ):
                     yield evt
                 return
 
             if "401" in error_msg or "authentication" in error_msg.lower():
-                error_msg = "Invalid CEREBRAS_API_KEY — check backend/.env"
+                error_msg = "Invalid API Key — please check your settings."
             elif "429" in error_msg:
                 error_msg = "Rate limit hit — wait a moment and try again"
             elif is_model_404:
                 error_msg = (
-                    f"Model '{GEMMA_MODEL}' not accessible. "
-                    "Check your Cerebras API key, Organization whitelisting, and account status."
+                    f"Model '{model_to_use}' not accessible. "
+                    "Check your API key, Organization whitelisting, and account status."
                 )
             yield {
                 "event": "error",
                 "data": json.dumps({"error": error_msg, "agent": agent}),
             }
             return
+
+    return EventSourceResponse(event_generator())
 
     return EventSourceResponse(event_generator())
 
