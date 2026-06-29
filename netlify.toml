@@ -1,0 +1,11 @@
+[build]
+  command = "cd frontend && bun install && NETLIFY=true bun run build"
+  publish = "frontend/dist"
+
+[functions]
+  directory = "frontend/.netlify/functions-internal"
+
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/server"
+  status = 200
